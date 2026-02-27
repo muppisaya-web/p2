@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="description" content="パーセントバルーン - ネプリーグ風クイズゲーム。統計データの割合を予想して風船を守れ！">
+    <title>パーセントバルーン</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Outfit:wght@700;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <!-- タイトル画面 -->
+    <div id="title-screen" class="screen active">
+        <div class="title-container">
+            <div class="title-balloon-deco" id="title-balloons"></div>
+            <h1 class="game-title">
+                <span class="title-percent">%</span>
+                <span class="title-text">パーセント<br>バルーン</span>
+            </h1>
+            <p class="title-description">統計データの割合を予想して<br>風船を守り抜け！</p>
+            <div class="title-rules">
+                <div class="rule-item">
+                    <span class="rule-icon">🎈</span>
+                    <span class="rule-text">風船100個からスタート</span>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-icon">📊</span>
+                    <span class="rule-text">正解との誤差分だけ風船が割れる</span>
+                </div>
+                <div class="rule-item">
+                    <span class="rule-icon">🏆</span>
+                    <span class="rule-text">5問終了時に1個でも残ればクリア！</span>
+                </div>
+            </div>
+            <button id="start-btn" class="btn-primary">ゲームスタート</button>
+            <div id="high-score-display" class="high-score-display" style="display:none;"></div>
+            <button id="sound-toggle-title" class="btn-sound" title="サウンドON/OFF">
+                <span class="sound-icon">🔊</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ゲーム画面 -->
+    <div id="game-screen" class="screen">
+        <header class="game-header">
+            <div class="header-left">
+                <span class="round-label">第</span>
+                <span id="round-num" class="round-num">1</span>
+                <span class="round-label">問 / 5</span>
+            </div>
+            <div class="header-center">
+                <div class="balloon-counter">
+                    <span class="balloon-icon">🎈</span>
+                    <span id="balloon-count" class="balloon-count-num">100</span>
+                    <span class="balloon-count-label">個</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <button id="sound-toggle-game" class="btn-sound-small" title="サウンドON/OFF">
+                    <span class="sound-icon-small">🔊</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 問題パネル -->
+        <div id="question-panel" class="question-panel">
+            <div class="question-category" id="question-category">カテゴリ</div>
+            <div class="question-text" id="question-text">ここに問題文が表示されます</div>
+            <div class="question-source" id="question-source">出典情報</div>
+        </div>
+
+        <!-- 風船エリア -->
+        <div class="balloon-area">
+            <canvas id="balloon-canvas"></canvas>
+            <div id="pop-overlay" class="pop-overlay hidden">
+                <div class="pop-result">
+                    <div id="pop-diff" class="pop-diff"></div>
+                    <div id="pop-message" class="pop-message"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 回答エリア -->
+        <div id="answer-area" class="answer-area">
+            <div class="answer-label">あなたの予想：</div>
+            <div class="slider-container">
+                <span class="slider-min">0%</span>
+                <div class="slider-wrapper">
+                    <input type="range" id="answer-slider" min="0" max="100" value="50" class="answer-slider">
+                    <div id="slider-bubble" class="slider-bubble">50%</div>
+                </div>
+                <span class="slider-max">100%</span>
+            </div>
+            <div class="number-input-container">
+                <input type="number" id="answer-input" min="0" max="100" value="50" class="answer-input">
+                <span class="percent-sign">%</span>
+            </div>
+            <button id="submit-btn" class="btn-submit">この予想で回答する</button>
+        </div>
+
+        <!-- 正解発表オーバーレイ -->
+        <div id="reveal-overlay" class="reveal-overlay hidden">
+            <div class="reveal-content">
+                <div id="reveal-step1" class="reveal-step hidden">
+                    <div class="reveal-label">あなたの予想</div>
+                    <div id="reveal-guess" class="reveal-number guess-number">50%</div>
+                </div>
+                <div id="reveal-step2" class="reveal-step hidden">
+                    <div class="reveal-label">正解は…</div>
+                    <div id="reveal-answer" class="reveal-number answer-number">??%</div>
+                </div>
+                <div id="reveal-step3" class="reveal-step hidden">
+                    <div id="reveal-diff-label" class="reveal-diff-label"></div>
+                    <div id="reveal-diff" class="reveal-diff"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- パーフェクト演出 -->
+        <div id="perfect-overlay" class="perfect-overlay hidden">
+            <div class="perfect-content">
+                <div class="perfect-text">🎉 パーフェクト！ 🎉</div>
+                <div class="perfect-bonus">+10 ボーナス風船！</div>
+            </div>
+        </div>
+
+        <!-- ゲームオーバー演出 -->
+        <div id="gameover-overlay" class="gameover-overlay hidden">
+            <div class="gameover-content">
+                <div class="gameover-text">💥 GAME OVER 💥</div>
+                <div class="gameover-sub">すべての風船が割れてしまった…</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- リザルト画面 -->
+    <div id="result-screen" class="screen">
+        <div class="result-container">
+            <div id="result-title" class="result-title">CLEAR!</div>
+            <div class="result-balloons">
+                <span class="result-balloon-icon">🎈</span>
+                <span id="result-balloon-count" class="result-balloon-count">0</span>
+                <span class="result-balloon-label">個 残った！</span>
+            </div>
+            <div class="result-details" id="result-details">
+                <!-- JS で問題ごとの結果を挿入 -->
+            </div>
+            <div class="result-buttons">
+                <button id="retry-btn" class="btn-primary">もう一度遊ぶ</button>
+                <button id="share-btn" class="btn-share">𝕏 で共有する</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/questions.js"></script>
+    <script src="js/sound.js"></script>
+    <script src="js/balloon.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+</body>
+
+</html>
